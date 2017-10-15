@@ -1,0 +1,106 @@
+# Anatomy of your app
+
+Unlike REST, GraphQL is not concerned with HTTP methods or resource paths. Instead, you model your data as a graph and run queries against that using GraphQL query language. Despite the name, you don't need a special graph database. You can pull your data from any source, e.g. relational or NoSQL DB, or even another web service. 
+
+There are three main operation types:
+
+* query - read-only access to data, no side effects
+* mutation - alter data, has side effects
+* (subscription - async channel, not implemented yet)
+
+Bulk of your application will consist of resolver functions and their specs. Resolvers are responsible for fetching data for your queries and modifying the graph with mutations. You can think of them as nodes in the graph. Resolvers are connected forming parent/child relationships.
+
+Let's create a dummy blog application as an example. We'll start at the end and work our way backwards.
+Specialist-server.core/executor function takes a map as argument containing your application's root nodes:
+
+```clojure
+(def graphql (specialist-server.core/executor
+               {:query {:author #'author
+                        :posts #'posts
+                        :post #'post
+                        ...
+                        } 
+                :mutation {:post    #'new-post
+                           :comment #'new-comment
+                           ...
+                           }}))
+```
+Note that resolvers are always passed around as vars.
+
+Resolvers that don't depend on a parent node are put at the root level. Keys in the map are exposed as the entry points to the graph. Next, we'll add some specs:
+
+```clojure
+;; Resolvers
+(spec/def ::author   (specialist-server.type/resolver #'author))
+(spec/def ::comments (specialist-server.type/resolver #'comments))
+
+;; post return value definition
+(spec/def ::post-node (spec/keys :req-un [::id ::date ::title ::text ::author ::comments]))
+
+;; Author resolver. This can be called from the root of the graph as well as inside a post resolver.
+(spec/fdef author
+        :args (spec/tuple (spec/or :post ::post-node :root map?) 
+                          (spec/keys :opt-un [::id])
+                          map?
+                          map?)
+        :ret (spec/keys :req-un [::id ::name ::email]))
+
+(spec/fdef comments
+        :args (spec/tuple ::post-node map? map? map?)
+        :ret (spec/* (spec/keys :req-un [::id ::date ::text ::email])))
+
+(spec/fdef posts
+        :args (spec/tuple map? map? map? map?)
+        :ret (spec/* ::post-node))
+
+(spec/fdef post
+        :args (spec/tuple map? (spec/keys :req-un [::id]) map? map?)
+        :ret ::post-node)
+```
+(Resolver function signatures are described in the chapter below.)
+
+Post and comments implementations could look something like this:
+
+```clojure
+(defn comments
+  "Fetch all comments for a post"
+  [node opt ctx info]
+  (let [post-id (:id node)]
+    (get-all-comments ctx post-id)))
+    
+(defn posts
+  "Fetch all posts"
+  [node opt ctx info]
+  (let [with-child-nodes (fn [p]
+                           (assoc p 
+                                  :author   #'author
+                                  :comments #'comments))]
+    (map with-child-nodes (get-all-posts ctx))))
+```
+This starts to look like a graph! Author and comments resolvers are attached as a child node to every post. These are passed along as vars and automatically called when needed. Node argument in comments function will always be the return value of the parent post node and related comments can be fetched with the id key.
+
+Now we could test our app with a query like this:
+
+```
+query {
+  posts {
+    title
+    text
+    date
+    author {
+      name
+    }
+    comments {
+      date
+      text
+      email
+    }
+  }
+}
+```
+
+## Running queries
+
+## Resolver functions
+
+## Type introspection
