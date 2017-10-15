@@ -1,3 +1,5 @@
+## Anatomy of your app
+
 Unlike REST, GraphQL is not concerned with HTTP methods or resource paths. Instead, you model your data as a graph and run queries against that using GraphQL query language. Despite the name, you don't need a special graph database. You can pull your data from any source, e.g. relational or NoSQL DB, or even another web service. 
 
 There are three main operation types:
