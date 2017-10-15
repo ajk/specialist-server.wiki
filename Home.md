@@ -35,9 +35,11 @@ Resolvers that don't depend on a parent node are put at the root level. Keys in 
 (spec/def ::comments (specialist-server.type/resolver #'comments))
 
 ;; post return value definition
-(spec/def ::post-node (spec/keys :req-un [::id ::date ::title ::text ::author ::comments]))
+(spec/def ::post-node
+          (spec/keys :req-un [::id ::date ::title ::text ::author ::comments]))
 
-;; Author resolver. This can be called from the root of the graph as well as inside a post resolver.
+;; Author resolver.
+;; This can be called from the root of the graph as well as inside a post resolver.
 (spec/fdef author
         :args (spec/tuple (spec/or :post ::post-node :root map?) 
                           (spec/keys :opt-un [::id])
@@ -77,7 +79,7 @@ Post and comments implementations could look something like this:
                                   :comments #'comments))]
     (map with-child-nodes (get-all-posts ctx))))
 ```
-This starts to look like a graph! Author and comments resolvers are attached as a child node to every post. These are passed along as vars and automatically called when needed. Node argument in comments function will always be the return value of the parent post node and related comments can be fetched with the id key.
+This starts to look like a graph! Author and comments resolvers are attached as a child node to every post. These are passed along as vars and called automatically when needed. Node argument in comments function will always be the return value of the parent post node and related comments can be fetched with the id key.
 
 Now we could test our app with a query like this:
 
@@ -108,7 +110,7 @@ You'll probably want your graph to be available to the outside world. The specif
       (let [opt {:query     (get-in req [:body :query])
                  :variables (get-in req [:body :variables])
                  :root      (my-query-root)
-                 :context   (my-query-context)}]
+                 :context   (my-query-context req)}]
         (response (my-executor opt))))
 ```
 (We assume this handler is wrapped in JSON middlewares for encoding and decoding.)
@@ -148,3 +150,47 @@ Every resolver function is called with four positional arguments. Therefore, the
 Every resolver function must have a valid fspec with :args and :ret keys.
 
 ## Type introspection
+
+Cool thing about GraphQL is that we can ask the app itself about the supported operations and types. the introspection system is implemented with two resolvers, __schema and __type. These are automatically included in every schema. You can read more about the introspection here:
+
+http://facebook.github.io/graphql/October2016/#sec-Introspection
+
+One tool you want to check out is a very useful in-browser IDE for exploring GraphQL called [Graphiql](https://github.com/graphql/graphiql) (with an i).
+
+While you can use any predicate in your specs, in order to make this work we need a little help.
+In specialist-server.type namespace there are ready-made predicates for GraphQL scalar types:
+
+* specialist-server.type/string
+* specialist-server.type/int
+* specialist-server.type/long
+* specialist-server.type/float
+* specialist-server.type/boolean
+* specialist-server.type/id
+
+Other than the last one, id, these are the familiar types from JSON. The id type is explained in GraphQL spec like this:
+
+> The ID scalar type represents a unique identifier, often used to refetch an object or as the key for a cache. The ID type is serialized in the same way as a String; however, it is not intended to be human‐readable. While it is often numeric, it should always serialize as a String.
+
+Using these predicates in your specs allows correct type information to be presented in schema queries. These are actually implemented as spec conformers and they attempt to coerce the correct type from strings. Here are some examples:
+
+```clojure
+(ns my-spec
+  (:require [clojure.spec.alpha :as s]
+            [specialist-server.type :as t]))
+
+;; Basic, self-describing field.
+(s/def ::id t/long)
+
+;; Predicates can be composed normally.
+(s/def ::email (s/nilable t/string))
+
+
+;; specialist-server.type/field function can be used for additional info
+(s/def ::subject (t/field t/string "Email message subject"))
+
+(s/def ::footer
+  (t/field t/string "Email message footer" {:deprecated "Because reasons."}))
+
+;; Resolver functions are defined with specialist-server.type/resolver
+(s/def ::my-resolver (t/resolver #'my-resolver))
+```
