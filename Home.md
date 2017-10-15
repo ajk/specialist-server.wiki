@@ -14,16 +14,16 @@ Let's create a dummy blog application as an example. We'll start at the end and 
 Specialist-server.core/executor function takes a map as argument containing your application's root nodes:
 
 ```clojure
-(def graphql (specialist-server.core/executor
-               {:query {:author #'author
-                        :posts #'posts
-                        :post #'post
-                        ...
-                        } 
-                :mutation {:post    #'new-post
-                           :comment #'new-comment
-                           ...
-                           }}))
+(def my-executor (specialist-server.core/executor
+                   {:query {:author #'author
+                            :posts  #'posts
+                            :post   #'post
+                            ...
+                           } 
+                    :mutation {:post    #'new-post
+                               :comment #'new-comment
+                               ...
+                              }}))
 ```
 Note that resolvers are always passed around as vars.
 
@@ -125,5 +125,26 @@ If the query resolves successfully, my-executor returns the result as a map:
     {:data { ... }}
 
 ## Resolver functions
+
+Your basic resolver function looks like this:
+
+```clojure
+(defn my-resolver
+  "My type description goes here."
+  [node opt ctx info]
+  ...)
+```
+
+Every resolver function is called with four positional arguments. Therefore, the use of spec/tuple is recommended in spec/fdef :args. These arguments are all maps and they have the following meanings and conventional names:
+
+* node - The map that contains the parent resolver's result, or, in the case of a top-level resolver, the :root passed to your executor function. This argument enables the nested nature of GraphQL queries.
+
+* opt - A map with the arguments passed into this field in the query. For example, if the field was called with author(id: 123), the opt map would be: {:id 123}.
+
+* ctx: This is the map defined as value for :context key in your executor arguments. It is passed to all resolvers in a particular query, and is used to contain per-request state, including authentication information, DB connection, and anything else that should be taken into account when resolving the query.
+
+* info: Info map is mostly for internal use but it is exposed here for debugging purposes and special use-cases. It contains information about the execution state of the query. Currently undocumented on purpose.
+
+Every resolver function must have a valid fspec with :args and :ret keys.
 
 ## Type introspection
