@@ -101,6 +101,29 @@ query {
 
 ## Running queries
 
+You'll probably want your graph to be available to the outside world. The specification doesn't say anything about transport mechanisms but a common way is to respond to JSON POST requests on a single url endpoint. We can easily accomplish that with Compojure:
+
+```clojure
+(POST "/graphql" req
+      (let [opt {:query     (get-in req [:body :query])
+                 :variables (get-in req [:body :variables])
+                 :root      (my-query-root)
+                 :context   (my-query-context)}]
+        (response (my-executor opt))))
+```
+(We assume this handler is wrapped in JSON middlewares for encoding and decoding.)
+
+My-executor function here is returned from specialist-server.core/executor. It takes a single map as argument with following keys:
+
+* :query - GraphQL query string we want to execute
+* :variables - A map of variable values used in the query. Defaults to empty map.
+* :root - A map passed to all top-level resolvers as root node. This can be used for e.g. default values. Defaults to empty map.
+* :context - Request-specific data map. This is passed to every resolver function and can be used for e.g. user sessions, DB connection, config values or other dependency injection. Defaults to empty map.
+
+If the query resolves successfully, my-executor returns the result as a map:
+
+    {:data { ... }}
+
 ## Resolver functions
 
 ## Type introspection
