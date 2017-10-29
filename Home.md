@@ -155,7 +155,7 @@ Cool thing about GraphQL is that we can ask the app itself about the supported o
 
 http://facebook.github.io/graphql/October2016/#sec-Introspection
 
-One tool you want to check out is a very useful in-browser IDE for exploring GraphQL called [Graphiql](https://github.com/graphql/graphiql) (with an i).
+One tool you want to check out is a very useful in-browser IDE for exploring GraphQL called [Graphiql](https://github.com/graphql/graphiql) (with an i). Graphiql is also available in WebJars. [Here's a small guide on how you could include it in your application.](https://github.com/ajk/specialist-server/wiki/Setting-up-Graphiql-IDE)
 
 While you can use any predicate in your specs, in order to make this work we need a little help.
 In specialist-server.type namespace there are ready-made predicates for GraphQL scalar types:
