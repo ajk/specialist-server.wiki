@@ -121,6 +121,7 @@ My-executor function here is returned from specialist-server.core/executor. It t
 * :variables - A map of variable values used in the query. Defaults to empty map.
 * :root - A map passed to all top-level resolvers as root node. This can be used for e.g. default values. Defaults to empty map.
 * :context - Request-specific data map. This is passed to every resolver function and can be used for e.g. user sessions, DB connection, config values or other dependency injection. Defaults to empty map.
+* :deferred? - Should the query executor use a deferred execution model or not.
 
 If the query resolves successfully, my-executor returns the result as a map:
 
@@ -148,6 +149,10 @@ Every resolver function is called with four positional arguments. Therefore, the
 * info: Info map is mostly for internal use but it is exposed here for debugging purposes and special use-cases. It contains information about the execution state of the query. Currently undocumented on purpose.
 
 Every resolver function must have a valid fspec with :args and :ret keys.
+
+To make your resolvers really sing you can add caching batch loaders. Read more here:
+
+[Writing batch loaders](https://github.com/ajk/specialist-server/wiki/Writing-batch-loaders)
 
 ## Type introspection
 
