@@ -16,7 +16,7 @@ For example, if we want to load articles and their authors, a naive implementati
   (map #(assoc % :author #'author) (get-all-articles ctx))))
 ```
 
-We can see that get-article-author function is called for every article. If we have ten articles, we run eleven queries even if multiple articles have the same author. What we can do instead is load all authors once and reuse the cached result as needed. For that we define a batch-loader:
+We can see that get-article-author function is called for every article. If we have ten articles, we run eleven queries even if multiple articles have the same author. What we can do instead is load all authors in one go and reuse the cached result as needed. For that we define a batch-loader:
 
 ```clojure
 (require '[specialist-server.batch-loader :as b])
@@ -29,7 +29,7 @@ We can see that get-article-author function is called for every article. If we h
           (fn [coll a] (assoc coll (:article-id a) a)) {} authors)))))
 ```
 
-The general idea is that you define a function that takes a set of ids as an argument. Then you return a map of data using that same set as keys. Your function can take other arguments as well, for example your resolver context map. Note that this function might get called multiple times when processing a query.
+The general idea is that you define a function that takes a set of ids as an argument. From that function you return a map of data using that same set as keys. You can pass in other arguments as well, for example your resolver context map. Note that this function might get called multiple times when processing a query.
 
 The author-batch function can be used in your resolvers like this:
 
@@ -53,12 +53,12 @@ The final piece to make this work is the per-request cache atom. This is defined
                  :root      (my-query-root)
                  :context   {:config (get-config)
                              :db-conn (get-db)
-                             :req-cache (atom {})} ; yo can also use (b/cache) for convenience
+                             :req-cache (atom {})} ; you can also use (b/cache) for convenience
                  :deferred? true}]
         (response (my-executor opt))))
 ```
 
-Note the :deferred? key to executor options. If this has true value, all resolver execution is deferred to run as late as possible. This helps the batch-loader performance as bigger key sets can be collected before execution.
+Note the :deferred? key to executor options. If this has true value, all resolver execution is deferred to run as late as possible. This helps batch-loader performance as bigger key sets can be collected before execution.
 
 In this example the :req-cache is initialized for every request. This is the recommended way for most cases but if you are feeling adventurous you could share the cache atom between requests. Just keep in mind that you need to handle cache invalidation yourself.
 
