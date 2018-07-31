@@ -53,12 +53,9 @@ The final piece to make this work is the per-request cache atom. This is defined
                  :root      (my-query-root)
                  :context   {:config (get-config)
                              :db-conn (get-db)
-                             :req-cache (atom {})} ; you can also use (b/cache) for convenience
-                 :deferred? true}]
+                             :req-cache (atom {})}}] ; you can also use (b/cache) for convenience
         (response (my-executor opt))))
 ```
-
-Note the :deferred? key to executor options. If this has true value, all resolver execution is deferred to run as late as possible. This helps batch-loader performance as bigger key sets can be collected before execution.
 
 In this example the :req-cache is initialized for every request. This is the recommended way for most cases but if you are feeling adventurous you could share the cache atom between requests. Just keep in mind that you need to handle cache invalidation yourself.
 
